@@ -207,7 +207,7 @@ void webm_gdextension::VideoStreamPlaybackWebm::_update(double p_delta) {
 	}
 
 	const bool has_audio = (audio_opus || audio_vorbis);
-	while ((has_audio && !audio_buffer_full && !has_enough_video_frames()) || (!has_audio && video_frames_pos == 0)) {
+	while ((!has_audio || !audio_buffer_full) && !has_enough_video_frames()) {
 		if (has_audio && !audio_buffer_full && audio_frame->isValid()) {
 			bool get_pcmf_succeeded;
 			if (audio_opus) {
