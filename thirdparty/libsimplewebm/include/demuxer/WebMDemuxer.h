@@ -2,6 +2,7 @@
  *    MIT License
  *
  *    Copyright (c) 2016 Błażej Szczygieł
+ *    Copyright (c) 2021 Nils Hasenbanck
  * 	  Copyright (c) 2026-present The Simplicity Group & contributors
  * 	  See AUTHORS.md for more information
  *
@@ -35,6 +36,32 @@
 #include <webm/callback.h>
 #include <webm/reader.h>
 #include <webm/webm_parser.h>
+
+class WebMImage
+{
+public:
+	enum IMAGE_ERROR
+	{
+		NO_IMAGE_ERROR,
+		IMAGE_ERROR_UNSUPPORTED_FRAME,
+		IMAGE_ERROR_NO_FRAME,
+	};
+
+	int getWidth(int plane) const;
+	int getHeight(int plane) const;
+
+	int width, height;
+	int colorSpace;
+
+	int chromaShiftWidth, chromaShiftHeight;
+	int bitDepth;
+
+	unsigned char *planes[3];
+	int linesize[3];
+
+	unsigned char *alpha;
+	int alphaLinesize;
+};
 
 class WebMFrame
 {
@@ -122,6 +149,7 @@ public:
     VIDEO_CODEC getVideoCodec() const;
 	int getWidth() const;
 	int getHeight() const;
+	bool hasAlpha() const;
 
 	AUDIO_CODEC getAudioCodec() const;
 	const unsigned char *getAudioExtradata(size_t &size) const;
@@ -152,6 +180,7 @@ private:
 
 	int m_width;
 	int m_height;
+	bool m_hasAlpha;
 
 	double m_sampleRate;
 	int m_channels;

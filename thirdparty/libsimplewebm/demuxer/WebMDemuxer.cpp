@@ -2,6 +2,7 @@
  *    MIT License
  *
  *    Copyright (c) 2016 Błażej Szczygieł
+ *    Copyright (c) 2021 Nils Hasenbanck
  * 	  Copyright (c) 2026-present The Simplicity Group & contributors
  * 	  See AUTHORS.md for more information
  *
@@ -40,6 +41,29 @@ namespace
 {
 	constexpr std::int32_t kDemuxerError = 1;
 	constexpr std::uint64_t kAlphaBlockAddId = 1;
+}
+
+static inline int ceilRshift(int val, int shift)
+{
+	return (val + (1 << shift) - 1) >> shift;
+}
+
+// 0 = Y, 1 = U, 2 = V, 3 = Alpha.
+int WebMImage::getWidth(int plane) const
+{
+	if (plane == 0 || plane == 3)
+		return width;
+
+	return ceilRshift(width, chromaShiftWidth);
+}
+
+// 0 = Y, 1 = U, 2 = V, 3 = Alpha.
+int WebMImage::getHeight(int plane) const
+{
+	if (plane == 0 || plane == 3)
+		return height;
+
+	return ceilRshift(height, chromaShiftHeight);
 }
 
 WebMFrame::WebMFrame() :
@@ -82,6 +106,7 @@ public:
 
 	int width;
 	int height;
+	bool hasAlpha;
 
 	double sampleRate;
 	int channels;
@@ -118,6 +143,7 @@ public:
 		aCodec(NO_AUDIO),
 		width(0),
 		height(0),
+		hasAlpha(false),
 		sampleRate(0),
 		channels(0),
 		audioDepth(0),
@@ -397,6 +423,11 @@ public:
 					{
 						height = static_cast<int>(video.pixel_height.value());
 					}
+
+					if (video.alpha_mode.is_present())
+					{
+						hasAlpha = video.alpha_mode.value() == 1;
+					}
 				}
 			}
 		}
@@ -460,6 +491,7 @@ WebMDemuxer::WebMDemuxer(webm::Reader *reader, int videoTrack, int audioTrack) :
 	m_aCodec(NO_AUDIO),
 	m_width(0),
 	m_height(0),
+	m_hasAlpha(false),
 	m_sampleRate(0),
 	m_channels(0),
 	m_audioDepth(0),
@@ -480,6 +512,7 @@ WebMDemuxer::WebMDemuxer(webm::Reader *reader, int videoTrack, int audioTrack) :
 		m_vCodec = m_callback->vCodec;
 		m_width = m_callback->width;
 		m_height = m_callback->height;
+		m_hasAlpha = m_callback->hasAlpha;
 	}
 
 	if (m_callback->aCodec != NO_AUDIO)
@@ -613,6 +646,11 @@ int WebMDemuxer::getWidth() const
 int WebMDemuxer::getHeight() const
 {
 	return m_height;
+}
+
+bool WebMDemuxer::hasAlpha() const
+{
+	return m_hasAlpha;
 }
 
 WebMDemuxer::AUDIO_CODEC WebMDemuxer::getAudioCodec() const
